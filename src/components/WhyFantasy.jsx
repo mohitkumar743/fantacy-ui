@@ -1,9 +1,9 @@
 import { benefits } from '../data/marketplace'
 
-export default function WhyFantacy() {
+export default function WhyFantasy() {
   return (
-    <section className="why-section" id="why-fantacy" aria-labelledby="why-title">
-      <div className="why-intro"><h2 id="why-title">Why choose Fantacy?</h2></div>
+    <section className="why-section" id="why-fantasy" aria-labelledby="why-title">
+      <div className="why-intro"><h2 id="why-title">Why choose Fantasy?</h2></div>
       <div className="benefit-list">
         {benefits.map((benefit, index) => (
           <div className="benefit-row" key={benefit.title}>

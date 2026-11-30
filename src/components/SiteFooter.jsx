@@ -10,12 +10,12 @@ export default function SiteFooter({ compact = false }) {
             <Brand className="footer-brand" />
             <p>Post a task, find the right helper, and get things done together.</p>
           </div>
-          <nav className="footer-column" aria-label="Explore Fantacy">
+          <nav className="footer-column" aria-label="Explore Fantasy">
             <h2>Explore</h2>
             <a href="#talent">Create a task</a>
             <a href="#recent-tasks">Browse tasks</a>
             <a href="#features">How it works</a>
-            <a href="#why-fantacy">Why Fantacy</a>
+            <a href="#why-fantasy">Why Fantasy</a>
           </nav>
           <nav className="footer-column" aria-label="Your account">
             <h2>Get started</h2>
@@ -26,7 +26,7 @@ export default function SiteFooter({ compact = false }) {
         </div>
       )}
       <div className="footer-bottom">
-        <span>© {new Date().getFullYear()} FANTACY</span>
+        <span>© {new Date().getFullYear()} FANTASY</span>
         {compact ? (
           <nav aria-label="Footer links">
             <Link to="/">Home</Link>

@@ -11,7 +11,7 @@ export default function SiteHeader() {
         <a href="#talent">Create task</a>
         <a href="#recent-tasks">Browse tasks</a>
         <a href="#features">How it works</a>
-        <a href="#why-fantacy">Why Fantacy</a>
+        <a href="#why-fantasy">Why Fantasy</a>
       </nav>
 
       <div className="header-actions">

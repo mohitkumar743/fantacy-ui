@@ -7,7 +7,7 @@ export default function HowItWorks() {
   return (
     <section className="how-section" id="features" aria-labelledby="how-title">
       <div className="how-heading"><h2 id="how-title">How it works</h2></div>
-      <div className="path-tabs" role="tablist" aria-label="Choose how you want to use Fantacy">
+      <div className="path-tabs" role="tablist" aria-label="Choose how you want to use Fantasy">
         <button type="button" role="tab" id="need-tab" aria-selected={activePath === 'need'} aria-controls="how-steps" className={activePath === 'need' ? 'active' : ''} onClick={() => setActivePath('need')}>I Need Help</button>
         <button type="button" role="tab" id="give-tab" aria-selected={activePath === 'give'} aria-controls="how-steps" className={activePath === 'give' ? 'active' : ''} onClick={() => setActivePath('give')}>I Can Give Help</button>
       </div>

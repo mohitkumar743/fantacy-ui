@@ -17,7 +17,7 @@ export default function LoginPage() {
   const offerTask = location.state?.offerTask
 
   useEffect(() => {
-    document.title = `${isHelper ? 'Become a Helper' : 'Sign in'} | FANTACY`
+    document.title = `${isHelper ? 'Become a Helper' : 'Sign in'} | FANTASY`
   }, [isHelper])
 
   const switchMode = (nextMode) => {
@@ -43,7 +43,7 @@ export default function LoginPage() {
       </header>
 
       <main className="login-layout">
-        <section className="login-intro" aria-label="About Fantacy">
+        <section className="login-intro" aria-label="About Fantasy">
           <div className="login-avatars" aria-hidden="true">
             {fallbackAvatars.map((avatar) => <img key={avatar.src} src={avatar.src} alt="" />)}
           </div>
@@ -55,7 +55,7 @@ export default function LoginPage() {
           {draft && <div className="login-draft"><span className="login-draft-icon" aria-hidden="true">✓</span><div><strong>Your task draft is saved</strong><p>Sign in to continue with your task.</p></div></div>}
           {offerTask && <div className="login-draft"><span className="login-draft-icon" aria-hidden="true">✓</span><div><strong>Sign in to send an offer</strong><p>{offerTask}</p></div></div>}
           <div className="login-card-heading">
-            <h2 id="login-title">{mode === 'login' ? (isHelper ? 'Sign in as a Helper' : 'Sign in to Fantacy') : mode === 'register' ? (isHelper ? 'Become a Helper' : 'Create your account') : 'Reset your password'}</h2>
+            <h2 id="login-title">{mode === 'login' ? (isHelper ? 'Sign in as a Helper' : 'Sign in to Fantasy') : mode === 'register' ? (isHelper ? 'Become a Helper' : 'Create your account') : 'Reset your password'}</h2>
           </div>
 
           {mode !== 'reset' && <>
@@ -96,7 +96,7 @@ export default function LoginPage() {
           {isHelper && mode === 'register' && <p className="helper-next-note">Next, complete {helperType === 'business' ? 'business' : 'identity'} verification and the helper setup step.</p>}
           {notice && <p className="login-notice" role="status">{notice}</p>}
           <p className="login-switch">
-            {mode === 'login' ? <>New to Fantacy? <button className="login-text-button" type="button" onClick={() => switchMode('register')}>Create an account</button></> : <>Already have an account? <button className="login-text-button" type="button" onClick={() => switchMode('login')}>Sign in</button></>}
+            {mode === 'login' ? <>New to Fantasy? <button className="login-text-button" type="button" onClick={() => switchMode('register')}>Create an account</button></> : <>Already have an account? <button className="login-text-button" type="button" onClick={() => switchMode('login')}>Sign in</button></>}
           </p>
         </section>
       </main>

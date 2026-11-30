@@ -1,8 +1,9 @@
-const draftKey = 'fantacy.taskDraft'
+const draftKey = 'fantasy.taskDraft'
+const previousDraftKey = 'fantacy.taskDraft'
 
 export function readTaskDraft() {
   try {
-    return JSON.parse(sessionStorage.getItem(draftKey) || 'null')
+    return JSON.parse(sessionStorage.getItem(draftKey) || sessionStorage.getItem(previousDraftKey) || 'null')
   } catch {
     return null
   }
@@ -10,4 +11,5 @@ export function readTaskDraft() {
 
 export function saveTaskDraft(draft) {
   sessionStorage.setItem(draftKey, JSON.stringify(draft))
+  sessionStorage.removeItem(previousDraftKey)
 }

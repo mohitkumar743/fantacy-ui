@@ -5,11 +5,11 @@ import RecentTasks from '../components/RecentTasks'
 import SiteFooter from '../components/SiteFooter'
 import SiteHeader from '../components/SiteHeader'
 import TaskComposer from '../components/TaskComposer'
-import WhyFantacy from '../components/WhyFantacy'
+import WhyFantasy from '../components/WhyFantasy'
 
 export default function HomePage() {
   useEffect(() => {
-    document.title = 'FANTACY — Find someone who can help'
+    document.title = 'FANTASY — Find someone who can help'
   }, [])
 
   return (
@@ -20,7 +20,7 @@ export default function HomePage() {
         <TaskComposer />
         <RecentTasks />
         <HowItWorks />
-        <WhyFantacy />
+        <WhyFantasy />
       </main>
       <SiteFooter />
     </div>
