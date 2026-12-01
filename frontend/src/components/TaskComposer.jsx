@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { DayPicker } from '@daypicker/react'
 import { helpers, taskExamples } from '../data/marketplace'
-import { readTaskDraft, saveTaskDraft } from '../lib/taskDraft'
+import { clearTaskDraft, readTaskDraft, saveTaskDraft } from '../lib/taskDraft'
+import { authenticatedRequest } from '../lib/api'
+import { getVisitorCountryCode } from '../lib/visitorCountry'
+import { loadRazorpayCheckout, openRazorpayCheckout } from '../lib/razorpayCheckout'
+import { useAuth } from './AuthProvider'
+import TaskPaymentDialog from './TaskPaymentDialog'
 
 const formatDate = (date) => date.toLocaleDateString('en-IN', {
   day: 'numeric',
@@ -10,8 +15,16 @@ const formatDate = (date) => date.toLocaleDateString('en-IN', {
   year: 'numeric',
 })
 
+const dateForApi = (date) => date
+  ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+  : null
+
 export default function TaskComposer() {
   const navigate = useNavigate()
+  const { user } = useAuth()
+  const [paymentStep, setPaymentStep] = useState('closed')
+  const [paymentError, setPaymentError] = useState('')
+  const [paymentMode, setPaymentMode] = useState(null)
   const savedDraft = readTaskDraft()
   const [taskDescription, setTaskDescription] = useState(savedDraft?.description || '')
   const [budget, setBudget] = useState(savedDraft?.budget || '')
@@ -31,6 +44,14 @@ export default function TaskComposer() {
   const [deletingExample, setDeletingExample] = useState(false)
   const duePickerRef = useRef(null)
   const rangePickerRef = useRef(null)
+  const pendingPayment = useRef(null)
+
+  useEffect(() => {
+    fetch('/api/payment-config')
+      .then((response) => response.ok ? response.json() : null)
+      .then((config) => { if (config?.mode) setPaymentMode(config.mode) })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -94,7 +115,7 @@ export default function TaskComposer() {
   const rangeText = dateRange?.from
     ? `${formatDate(dateRange.from)}${dateRange.to ? ` – ${formatDate(dateRange.to)}` : ' – Select end date'}`
     : 'Pick a date range'
-  const canCreate = taskDescription.trim() && Number(budget) > 0 &&
+  const canCreate = taskDescription.trim().length >= 10 && Number(budget) > 100 &&
     (schedule === 'flexible' ||
       (schedule === 'due-date' && dueDate) ||
       (schedule === 'date-range' && dateRange?.from && dateRange?.to))
@@ -133,7 +154,74 @@ export default function TaskComposer() {
   const handleSubmit = (event) => {
     event.preventDefault()
     saveTaskDraft({ description: taskDescription, budget, schedule, dueDate, dateRange, helper: selectedHelper })
-    navigate('/login', { state: { fromTask: true } })
+    if (!user) {
+      navigate('/login', { state: { fromTask: true } })
+      return
+    }
+    setPaymentError('')
+    setPaymentStep('ready')
+  }
+
+  const handleProceed = async () => {
+    if (paymentStep !== 'ready') return
+    setPaymentStep('processing')
+    setPaymentError('')
+    try {
+      let checkoutResult = pendingPayment.current
+      if (!checkoutResult) {
+        const countryCode = await getVisitorCountryCode()
+        const { order } = await authenticatedRequest('/api/task-payment-orders', {
+          method: 'POST',
+          body: JSON.stringify({
+            description: taskDescription.trim(),
+            budgetRupees: Number(budget),
+            schedule,
+            dueDate: schedule === 'due-date' ? dateForApi(dueDate) : null,
+            startDate: schedule === 'date-range' ? dateForApi(dateRange?.from) : null,
+            endDate: schedule === 'date-range' ? dateForApi(dateRange?.to) : null,
+            preferredHelperName: selectedHelper?.name || null,
+            countryCode,
+          }),
+        })
+        setPaymentMode(order.mode)
+        await loadRazorpayCheckout()
+        setPaymentStep('checkout')
+        const response = await openRazorpayCheckout(order, user?.email)
+        checkoutResult = { intentId: order.intentId, ...response }
+        pendingPayment.current = checkoutResult
+        setPaymentStep('processing')
+      }
+      const result = await authenticatedRequest(`/api/task-payment-orders/${checkoutResult.intentId}/confirm`, {
+        method: 'POST',
+        body: JSON.stringify({ paymentId: checkoutResult.paymentId, signature: checkoutResult.signature }),
+      })
+      pendingPayment.current = null
+      clearTaskDraft()
+      window.dispatchEvent(new CustomEvent('fantasy:task-created', { detail: result.task }))
+      setPaymentStep('success')
+    } catch (error) {
+      setPaymentError(error?.message || 'Could not publish the task. Please try again.')
+      setPaymentStep('ready')
+    }
+  }
+
+  const closePayment = () => {
+    if (paymentStep === 'processing' || paymentStep === 'checkout') return
+    if (paymentStep === 'success') {
+      setTaskDescription('')
+      setBudget('')
+      setSchedule('flexible')
+      setDueDate(undefined)
+      setDateRange(undefined)
+      setSelectedHelper(null)
+      pendingPayment.current = null
+    }
+    setPaymentStep('closed')
+  }
+
+  const viewTask = () => {
+    closePayment()
+    document.getElementById('recent-tasks')?.scrollIntoView({ behavior: 'smooth' })
   }
 
   return (
@@ -148,7 +236,7 @@ export default function TaskComposer() {
               <span className="field-label">Set your budget</span>
               <span className="input-with-prefix">
                 <span>₹</span>
-                <input type="number" min="0" placeholder="Enter your budget" value={budget} onChange={(event) => setBudget(event.target.value)} onKeyDown={(event) => { if (event.key === 'ArrowUp' || event.key === 'ArrowDown') event.preventDefault() }} onWheel={(event) => event.currentTarget.blur()} />
+                <input type="number" min="100.01" step="0.01" placeholder="Enter your budget" value={budget} onChange={(event) => setBudget(event.target.value)} onKeyDown={(event) => { if (event.key === 'ArrowUp' || event.key === 'ArrowDown') event.preventDefault() }} onWheel={(event) => event.currentTarget.blur()} />
               </span>
             </label>
             <label className="form-field">
@@ -197,7 +285,10 @@ export default function TaskComposer() {
 
         {Number(budget) > 0 && schedule === 'flexible' && <div className="reveal-field">{helperPicker}</div>}
         <button className="create-task-button bottom-submit" type="submit" disabled={!canCreate}>Create task <span>→</span></button>
+        {taskDescription.trim() && taskDescription.trim().length < 10 && <p className="task-draft-note">Add a little more detail (at least 10 characters).</p>}
+        {budget && Number(budget) <= 100 && <p className="task-draft-note">Budget must be more than ₹100 because it includes the posting fee.</p>}
       </form>
+      <TaskPaymentDialog step={paymentStep} budget={budget} mode={paymentMode} error={paymentError} retryVerification={Boolean(pendingPayment.current)} onClose={closePayment} onProceed={handleProceed} onViewTask={viewTask} />
     </section>
   )
 }

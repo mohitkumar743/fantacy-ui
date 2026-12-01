@@ -13,3 +13,8 @@ export function saveTaskDraft(draft) {
   sessionStorage.setItem(draftKey, JSON.stringify(draft))
   sessionStorage.removeItem(previousDraftKey)
 }
+
+export function clearTaskDraft() {
+  sessionStorage.removeItem(draftKey)
+  sessionStorage.removeItem(previousDraftKey)
+}
