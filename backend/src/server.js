@@ -1,5 +1,6 @@
-import 'dotenv/config'
 import express from 'express'
+import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { registerAuthRoutes } from './authRoutes.js'
 import { currentUser } from './customAuth.js'
 import { database } from './db.js'
@@ -309,12 +310,19 @@ app.put('/api/helper-profile', requireUser, async (req, res, next) => {
   }
 })
 
+app.use('/api', (_req, res) => res.status(404).json({ error: 'API route not found' }))
+
+if (process.env.SERVE_FRONTEND === '1') {
+  const frontendDir = fileURLToPath(new URL('../../frontend/dist/', import.meta.url))
+  app.use(express.static(frontendDir))
+  app.get(/.*/, (_req, res, next) => {
+    res.sendFile(join(frontendDir, 'index.html'), (error) => { if (error) next(error) })
+  })
+}
+
 app.use((error, _req, res, _next) => {
   console.error('API error:', error)
   res.status(error.status || 500).json({ error: error.status ? error.message : 'Server error. Please try again.' })
 })
 
-const port = Number(process.env.PORT) || 3001
-app.listen(port, '127.0.0.1', () => {
-  console.log(`Fantasy API listening on http://127.0.0.1:${port}`)
-})
+export default app
